@@ -23,6 +23,7 @@ import NewsArticleImage from "@/components/NewsArticleImage";
 import { useSymbolsQuery } from "@/hooks/queries/useSymbolsQuery";
 import { useNewsQuery } from "@/hooks/queries/useNewsQuery";
 import { useDashboard } from "@/context/DashboardContext";
+import { trackAnalyticsEvent } from "@/utils/analytics";
 
 // Constants
 const SENTIMENT_FILTERS = [
@@ -174,11 +175,7 @@ const NewsAnalysis = () => {
             <KeyPhraseChip
               key={`${phrase}-${index}`}
               phrase={phrase}
-              onClick={() => {
-                if (window.gtag) {
-                  window.gtag('event', 'phrase_click', { phrase });
-                }
-              }}
+              onClick={() => trackAnalyticsEvent('phrase_click', { phrase })}
             />
           ))}
         </div>

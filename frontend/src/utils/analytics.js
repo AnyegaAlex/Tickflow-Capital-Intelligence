@@ -106,6 +106,14 @@ export const trackPageView = (path) => {
   });
 };
 
+export const trackAnalyticsEvent = (eventName, parameters = {}) => {
+  if (!IS_PRODUCTION || !hasAnalyticsConsent() || !scriptRequested || typeof window.gtag !== 'function') {
+    return;
+  }
+
+  window.gtag('event', eventName, parameters);
+};
+
 export const trackEvent = (category, action, label = null, value = null) => {
   if (!IS_PRODUCTION || !hasAnalyticsConsent() || !scriptRequested || typeof window.gtag !== 'function') {
     return;
