@@ -192,6 +192,9 @@ class LivenessView(APIView):
     """
     permission_classes = [AllowAny]
     authentication_classes = []
+    # Platform liveness probes run every few seconds. They must not consume
+    # the global anonymous/user/API-key throttle budgets.
+    throttle_classes = []
 
     def get(self, request):
         return Response({'status': 'alive'}, status=200)
