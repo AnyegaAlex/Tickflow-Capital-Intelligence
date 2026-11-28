@@ -37,7 +37,7 @@ from authentication.serializers import UserProfileSerializer
 
 from tests.factories import authenticate_api_client
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("approved_legal_documents")]
 
 
 # ============================================================================

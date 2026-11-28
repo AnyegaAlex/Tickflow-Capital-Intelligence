@@ -5,6 +5,8 @@ from rest_framework.test import APIClient
 from authentication.models import User
 from unittest.mock import patch
 
+pytestmark = pytest.mark.usefixtures("approved_legal_documents")
+
 @pytest.fixture
 def api_client():
     return APIClient()

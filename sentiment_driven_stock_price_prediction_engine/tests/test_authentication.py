@@ -44,7 +44,7 @@ from tests.factories import (
     DeletionPendingUserFactory,
 )
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("approved_legal_documents")]
 
 # Import token generation functions (if available)
 try:
