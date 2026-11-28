@@ -50,6 +50,9 @@ PUBLIC_PATHS = [
     '/api/v1/auth/password-reset/',
     '/api/v1/auth/password-reset/confirm/',
     '/api/v1/auth/refresh/',
+    # Public one-time-token endpoints (the views validate their signed tokens).
+    '/api/v1/auth/weekly-digest/unsubscribe/',
+    '/api/v1/auth/delete-account/cancel/',
 
     # Public data endpoints (both versioned and legacy route mounts).
     # Price/news licensing gates inside the views still control the data served.
