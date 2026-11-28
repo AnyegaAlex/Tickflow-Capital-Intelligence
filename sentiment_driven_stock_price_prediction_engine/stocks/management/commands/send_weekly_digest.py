@@ -125,7 +125,17 @@ class Command(BaseCommand):
                         sent += 1
                     else:
                         failed += 1
-                        logger.warning(f"Failed to send digest to user_id={user.id}: {e}")
+                        logger.warning(
+                            "Weekly digest delivery was not confirmed for user_id=%s",
+                            user.pk,
+                        )
+                except Exception as exc:
+                    failed += 1
+                    logger.warning(
+                        "Weekly digest delivery raised %s for user_id=%s",
+                        type(exc).__name__,
+                        user.pk,
+                    )
 
             if not quiet:
                 if dry_run:
