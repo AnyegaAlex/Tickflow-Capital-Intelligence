@@ -37,7 +37,6 @@ PUBLIC_PATHS = [
     '/admin/',
     '/health/',
     '/api/v1/health/',
-    '/sentry-debug/',
 
     # API Documentation
     '/api/docs/',
