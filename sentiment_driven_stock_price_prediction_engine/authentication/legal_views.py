@@ -3,6 +3,7 @@ the gate class without a circular import through rest_framework.views."""
 
 import logging
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import status
@@ -10,8 +11,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .legal import has_current_acceptance
-from .legal_config import PRIVACY_NOTICE, TERMS
+from .legal import LegalDocumentsNotConfigured, has_current_acceptance
+from .legal_config import PRIVACY_NOTICE, TERMS, legal_documents_configured
 from .models import PrivacyNoticeAcknowledgement, TermsAcceptance
 
 
@@ -37,13 +38,26 @@ class LegalStatusView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        configured = legal_documents_configured()
+        if not configured:
+            return Response({
+                "configured": False,
+                "terms": {"version": None, "content_hash": None},
+                "privacy_notice": {"version": None, "content_hash": None},
+                "accepted": False,
+                "enforcement_enabled": settings.LEGAL_ACCEPTANCE_ENFORCEMENT_ENABLED,
+            })
         return Response({
+            "configured": True,
             "terms": {"version": TERMS.version, "content_hash": TERMS.sha256},
             "privacy_notice": {"version": PRIVACY_NOTICE.version, "content_hash": PRIVACY_NOTICE.sha256},
             "accepted": has_current_acceptance(request.user),
+            "enforcement_enabled": settings.LEGAL_ACCEPTANCE_ENFORCEMENT_ENABLED,
         })
 
     def post(self, request):
+        if not legal_documents_configured():
+            raise LegalDocumentsNotConfigured()
         if request.data.get("accept_terms") is not True or request.data.get("acknowledge_privacy_notice") is not True:
             return Response(
                 {"error": "Both accept_terms and acknowledge_privacy_notice must be true."},

@@ -47,6 +47,26 @@ def test_legal_status_reports_unconfigured_without_exposing_draft_versions(user)
 
 
 @pytest.mark.django_db
+def test_registration_is_blocked_until_documents_are_approved():
+    client = APIClient()
+    response = client.post(
+        API + "register/",
+        {
+            "username": "draft_legal_signup",
+            "email": "draft-legal-signup@example.com",
+            "password": "Str0ng-pass-123",
+            "password2": "Str0ng-pass-123",
+            "accept_terms": True,
+            "acknowledge_privacy_notice": True,
+        },
+        format="json",
+    )
+    assert response.status_code == 503
+    assert response.json()["code"] == "legal_documents_not_configured"
+    assert not User.objects.filter(username="draft_legal_signup").exists()
+
+
+@pytest.mark.django_db
 def test_legal_acceptance_submission_is_blocked_until_documents_are_approved(user):
     client = APIClient()
     response = client.post(

@@ -1,39 +1,34 @@
-"""
-Server-owned legal document versions.
+"""Server-owned legal document configuration.
 
-The server, not the client, decides which Terms and Privacy versions are
-current. Clients send only affirmative acceptance flags.
-
-Each hash is the SHA-256 of the canonical document file the frontend renders
-(frontend/src/legal/documents/<doc>.json). The rendered page shows
-document.version, so the displayed version matches the version the server records.
-
-Pure Python on purpose: importable without Django so the hash check can run
-in isolation.
+Draft documents must not be treated as effective legal terms or recorded as
+user acceptance. Populate the version and SHA-256 values only after the
+canonical publication documents have been approved and released.
 """
 
 from dataclasses import dataclass
+import re
 
 
 @dataclass(frozen=True)
 class LegalDocument:
     key: str
-    version: str
-    sha256: str
-    source_path: str  # relative to the repository root
+    version: str | None = None
+    sha256: str | None = None
+    source_path: str | None = None  # relative to repository root
 
 
-# Version identifier pending confirmation of the published effective dates.
-TERMS = LegalDocument(
-    key="terms",
-    version="2026-11-24",
-    sha256="6f11b95cd6d8f92823f951da79dad977316fc4947e65910db1e26ca7fc778b2d",
-    source_path="frontend/src/legal/documents/terms.json",
-)
+# Intentionally unconfigured while the Terms and Privacy documents remain drafts.
+TERMS = LegalDocument(key="terms")
+PRIVACY_NOTICE = LegalDocument(key="privacy")
 
-PRIVACY_NOTICE = LegalDocument(
-    key="privacy",
-    version="2026-11-24",
-    sha256="b931e1d97cbddb667c707668b2050a793e2a48367cb243d9239ff4f4881da3ee",
-    source_path="frontend/src/legal/documents/privacy.json",
-)
+
+def legal_documents_configured() -> bool:
+    """Return true only when both documents have explicit versions and SHA-256 pins."""
+    documents = (TERMS, PRIVACY_NOTICE)
+    return all(
+        isinstance(document.version, str)
+        and bool(document.version.strip())
+        and isinstance(document.sha256, str)
+        and re.fullmatch(r"[0-9a-fA-F]{64}", document.sha256) is not None
+        for document in documents
+    )
