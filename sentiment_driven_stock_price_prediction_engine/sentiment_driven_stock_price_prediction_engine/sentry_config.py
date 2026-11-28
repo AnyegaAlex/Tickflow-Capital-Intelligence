@@ -180,10 +180,11 @@ def before_send(event: Dict, hint: Dict) -> Optional[Dict]:
         if '/health/' in url or '/healthz/' in url:
             return None
     
-    # Don't send events from debug endpoints
+    # Drop events from the removed sentry-debug endpoint only. A broader
+    # '/debug/' match would also hide real errors on unrelated URLs.
     if 'request' in event and 'url' in event['request']:
         url = event['request']['url']
-        if '/sentry-debug/' in url or '/debug/' in url:
+        if '/sentry-debug/' in url:
             return None
     
     # Query strings and fragments can contain reset links, verification codes,
