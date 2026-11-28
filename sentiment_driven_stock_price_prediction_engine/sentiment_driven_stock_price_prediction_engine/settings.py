@@ -105,6 +105,9 @@ INSTALLED_APPS = [
 
 AUTH_USER_MODEL = 'authentication.User'
 
+# Legal acceptance remains disabled until counsel-approved documents are pinned.
+LEGAL_ACCEPTANCE_ENFORCEMENT_ENABLED = os.getenv("LEGAL_ACCEPTANCE_ENFORCEMENT_ENABLED", "false").lower() == "true"
+
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'authentication.middleware.RequestLoggingMiddleware',      # logs request/response

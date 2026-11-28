@@ -38,6 +38,8 @@ from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 
+from .legal import LegalDocumentsNotConfigured
+from .legal_config import legal_documents_configured
 from .models import User, AuditLog, UserPreferences, UserAPIKey
 from .models import PrivacyNoticeAcknowledgement, TermsAcceptance
 from .legal_config import PRIVACY_NOTICE, TERMS
@@ -161,6 +163,8 @@ class RegisterView(generics.CreateAPIView):
     throttle_classes = [AnonRateThrottle]
 
     def perform_create(self, serializer):
+        if not legal_documents_configured():
+            raise LegalDocumentsNotConfigured()
         try:
             user = None
             with transaction.atomic():
