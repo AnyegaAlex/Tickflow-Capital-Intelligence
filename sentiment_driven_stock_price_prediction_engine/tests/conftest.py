@@ -184,3 +184,20 @@ class MockResponse:
     def raise_for_status(self):
         if self.status_code >= 400:
             raise Exception("HTTP error")
+
+
+@pytest.fixture
+def approved_legal_documents(monkeypatch):
+    """Provide synthetic approved legal pins for tests exercising post-approval flows.
+
+    These values are test-only and do not approve or configure the repository's draft documents.
+    """
+    from authentication import legal, legal_config, legal_views, views
+    from authentication.legal_config import LegalDocument
+
+    terms = LegalDocument("terms", "test-approved-terms-v1", "e" * 64)
+    privacy = LegalDocument("privacy", "test-approved-privacy-v1", "f" * 64)
+    for module in (legal_config, legal, legal_views, views):
+        monkeypatch.setattr(module, "TERMS", terms, raising=False)
+        monkeypatch.setattr(module, "PRIVACY_NOTICE", privacy, raising=False)
+    return terms, privacy

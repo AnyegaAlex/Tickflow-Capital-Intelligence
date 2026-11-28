@@ -38,7 +38,9 @@ from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 
-from .models import User, AuditLog, UserPreferences, UserAPIKey
+from .legal import LegalDocumentsNotConfigured
+from .legal_config import legal_documents_configured
+from .models import User, AuditLog, AuditLogActions, UserPreferences, UserAPIKey
 from .models import PrivacyNoticeAcknowledgement, TermsAcceptance
 from .legal_config import PRIVACY_NOTICE, TERMS
 from .serializers import (
@@ -161,6 +163,8 @@ class RegisterView(generics.CreateAPIView):
     throttle_classes = [AnonRateThrottle]
 
     def perform_create(self, serializer):
+        if not legal_documents_configured():
+            raise LegalDocumentsNotConfigured()
         try:
             user = None
             with transaction.atomic():
@@ -1396,12 +1400,9 @@ class DeleteAccountView(APIView):
                     status=status.HTTP_503_SERVICE_UNAVAILABLE,
                 )
 
-            # Invalidate outstanding sessions only after confirmation delivery succeeds.
-            try:
-                send_account_deletion_confirmation(user, request)
-            except Exception as e:
-                logger.warning(f"Deletion confirmation email failed for user_id={user.id}: {e}")
-            
+            # The confirmation was already sent using the locked, freshly updated user.
+            # Do not send a second message using the stale pre-lock user instance.
+
             request_context = get_request_context(request)
             AuditLog.objects.create(
                 user=locked_user,

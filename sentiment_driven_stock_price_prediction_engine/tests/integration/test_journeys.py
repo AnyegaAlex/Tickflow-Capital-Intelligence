@@ -17,7 +17,7 @@ from rest_framework.test import APIClient
 from authentication.models import User
 from authentication.utils import generate_account_deletion_cancellation_token
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("approved_legal_documents")]
 
 
 @pytest.fixture

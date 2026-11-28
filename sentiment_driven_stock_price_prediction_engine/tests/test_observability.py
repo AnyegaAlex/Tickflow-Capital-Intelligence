@@ -28,7 +28,7 @@ from rest_framework.test import APIClient
 from authentication.models import User, AuditLog, SymbolUsage
 from tests.factories import UserFactory
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("approved_legal_documents")]
 
 
 # ============================================================================

@@ -84,6 +84,19 @@ def test_sensitive_keys_are_replaced_and_structure_preserved():
     assert SYNTHETIC_TOKEN not in json.dumps(out)
 
 
+def test_ip_address_fields_are_redacted_recursively():
+    data = {
+        "user": {"ip_address": "203.0.113.10"},
+        "request": {"headers": {"X-Forwarded-For": "203.0.113.11", "X-Real-IP": "203.0.113.12"}},
+        "remote_addr": "203.0.113.13",
+    }
+    out = scrub_value(data)
+    assert out["user"]["ip_address"] == REDACTED
+    assert out["request"]["headers"]["X-Forwarded-For"] == REDACTED
+    assert out["request"]["headers"]["X-Real-IP"] == REDACTED
+    assert out["remote_addr"] == REDACTED
+
+
 def test_very_deep_structures_fail_closed():
     deep = {}
     node = deep
@@ -109,7 +122,7 @@ def test_scrub_event_or_drop_returns_none_when_scrubbing_fails(monkeypatch):
 
 def test_connection_error_description_removes_token():
     with pytest.raises(requests.RequestException) as info:
-        requests.get(
+        requests.Session().get(
             "http://127.0.0.1:9/api/v1/quote",
             params={"symbol": "TEST", "token": SYNTHETIC_TOKEN},
             timeout=2,
@@ -137,7 +150,7 @@ def test_http_error_description_keeps_status_and_removes_token():
     try:
         url = f"http://127.0.0.1:{server.server_port}/query?symbol=TEST&apikey={SYNTHETIC_TOKEN}"
         with pytest.raises(requests.HTTPError) as info:
-            requests.get(url, timeout=2).raise_for_status()
+            requests.Session().get(url, timeout=2).raise_for_status()
         described = describe_exception(info.value)
         assert SYNTHETIC_TOKEN not in described
         assert "status=429" in described
@@ -193,7 +206,7 @@ def test_real_sentry_event_is_scrubbed_and_init_accepts_setting():
     )
     try:
         try:
-            requests.get(
+            requests.Session().get(
                 "http://127.0.0.1:9/api/v1/quote",
                 params={"symbol": "TEST", "token": SYNTHETIC_TOKEN},
                 timeout=2,

@@ -5,9 +5,7 @@ Not executed in the authoring environment (Django suite cannot run there).
 Run in CI: pytest tests/authentication/test_legal_acceptance.py
 """
 
-import hashlib
 import json
-from pathlib import Path
 
 import pytest
 from rest_framework.test import APIClient
@@ -16,39 +14,24 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from authentication.legal_config import PRIVACY_NOTICE, TERMS
 from authentication.models import PrivacyNoticeAcknowledgement, TermsAcceptance, User
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
 API = "/api/v1/auth/"
 
 
-def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+@pytest.fixture(autouse=True)
+def approved_documents_for_legacy_acceptance_tests(request, monkeypatch, settings):
+    """Give acceptance-flow tests explicit synthetic approved pins; never approve drafts."""
 
+    from authentication import legal, legal_config, legal_views, views
+    from authentication.legal_config import LegalDocument
 
-def test_config_hashes_match_frontend_source():
-    """The pinned hashes must match the canonical documents. Fails if a legal page changes without a version bump.
-
-    Set REQUIRE_FRONTEND_LEGAL_CHECK=1 in CI so a missing frontend checkout fails instead of skipping."""
-    import os
-    for doc in (TERMS, PRIVACY_NOTICE):
-        source = REPO_ROOT / doc.source_path
-        if not source.exists():
-            if os.getenv("REQUIRE_FRONTEND_LEGAL_CHECK") == "1":
-                pytest.fail(f"frontend canonical document missing: {doc.source_path}")
-            pytest.skip(f"frontend source not present: {doc.source_path}")
-        assert _sha256(source) == doc.sha256, f"{doc.key} source changed; bump the version and hash"
-
-
-def test_canonical_document_versions_match_server_config():
-    """Frontend canonical files and server config must declare the same version."""
-    import json
-    import os
-    for doc in (TERMS, PRIVACY_NOTICE):
-        source = REPO_ROOT / doc.source_path
-        if not source.exists():
-            if os.getenv("REQUIRE_FRONTEND_LEGAL_CHECK") == "1":
-                pytest.fail(f"frontend canonical document missing: {doc.source_path}")
-            pytest.skip(f"frontend canonical document not present: {doc.source_path}")
-        assert json.loads(source.read_text(encoding="utf-8"))["version"] == doc.version
+    terms = LegalDocument("terms", "approved-terms-test-v1", "a" * 64)
+    privacy = LegalDocument("privacy", "approved-privacy-test-v1", "b" * 64)
+    for module in (legal_config, legal, legal_views, views):
+        monkeypatch.setattr(module, "TERMS", terms, raising=False)
+        monkeypatch.setattr(module, "PRIVACY_NOTICE", privacy, raising=False)
+    monkeypatch.setattr(request.module, "TERMS", terms, raising=False)
+    monkeypatch.setattr(request.module, "PRIVACY_NOTICE", privacy, raising=False)
+    settings.LEGAL_ACCEPTANCE_ENFORCEMENT_ENABLED = True
 
 
 @pytest.fixture

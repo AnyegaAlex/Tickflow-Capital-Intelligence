@@ -109,6 +109,7 @@ def test_production_runtime_uses_only_production_sentry_dsn(monkeypatch):
         SENTRY_ENABLE_IN_DEBUG=False,
     )
     monkeypatch.setattr(sentry_config, "settings", production_settings)
+    monkeypatch.setenv("RENDER", "true")
 
     assert sentry_config.is_sentry_enabled() is True
     assert sentry_config.get_sentry_config()["dsn"] == production_settings.SENTRY_DSN

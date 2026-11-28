@@ -1,6 +1,7 @@
 """Stage-A safeguards for the GAP-03 legal-acceptance foundation."""
 
 import pytest
+from django.core.checks import run_checks
 from django.test import RequestFactory, override_settings
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -44,6 +45,26 @@ def test_legal_status_reports_unconfigured_without_exposing_draft_versions(user)
         "accepted": False,
         "enforcement_enabled": False,
     }
+
+
+@pytest.mark.django_db
+def test_registration_is_blocked_until_documents_are_approved():
+    client = APIClient()
+    response = client.post(
+        API + "register/",
+        {
+            "username": "draft_legal_signup",
+            "email": "draft-legal-signup@example.com",
+            "password": "Str0ng-pass-123",
+            "password2": "Str0ng-pass-123",
+            "accept_terms": True,
+            "acknowledge_privacy_notice": True,
+        },
+        format="json",
+    )
+    assert response.status_code == 503
+    assert response.json()["code"] == "legal_documents_not_configured"
+    assert not User.objects.filter(username="draft_legal_signup").exists()
 
 
 @pytest.mark.django_db
@@ -164,10 +185,9 @@ def test_api_key_gate_runs_before_usage_is_counted(user, monkeypatch):
 
 
 def test_system_check_rejects_enforcement_without_approved_document_hashes():
-    errors = legal.check_legal_acceptance_configuration(None)
+    errors = [error for error in run_checks() if error.id == "authentication.E001"]
     assert errors == []  # Stage A remains disabled and safe by default.
 
     with override_settings(LEGAL_ACCEPTANCE_ENFORCEMENT_ENABLED=True):
-        errors = legal.check_legal_acceptance_configuration(None)
+        errors = [error for error in run_checks() if error.id == "authentication.E001"]
     assert len(errors) == 1
-    assert errors[0].id == "authentication.E001"
