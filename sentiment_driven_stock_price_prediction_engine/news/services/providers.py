@@ -17,9 +17,15 @@ class ProviderManager:
     def __init__(self):
         self.timeout = 10
         self.user_agent = "TickflowCapital/1.1.0 (Open Source Data Pipeline)"
-        
+        self.last_failures: List[str] = []
+
     def fetch(self, symbol: str) -> List[Dict[str, Any]]:
-        """Daisy-chains providers until one succeeds."""
+        """Daisy-chain providers and expose provider errors to the caller.
+
+        An empty result with no failures means no articles were returned. An
+        empty result with failures means provider requests failed.
+        """
+        self.last_failures = []
         session = requests.Session()
         session.headers.update({"User-Agent": self.user_agent})
         
@@ -39,11 +45,13 @@ class ProviderManager:
                     return articles
             except ValueError as e:
                 # Catch specific rate limit errors to prevent retries
+                self.last_failures.append(name)
                 logger.warning(f"Provider {name} rate limited or returned invalid data: {describe_exception(e)}")
             except Exception as e:
+                self.last_failures.append(name)
                 logger.error(f"Provider {name} failed for {symbol}: {describe_exception(e)}")
         
-        logger.error(f"All providers failed for {symbol}")
+        logger.info(f"No articles returned by any configured provider for {symbol}")
         return []
 
     def _fetch_finnhub(self, session: requests.Session, symbol: str) -> List[Dict[str, Any]]:

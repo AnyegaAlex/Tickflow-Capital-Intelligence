@@ -7,7 +7,7 @@ Runs daily at 2:30 AM for security and performance.
 import logging
 from datetime import timedelta
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 from django.contrib.sessions.models import Session
 from django.db import transaction
@@ -39,6 +39,9 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         dry_run = options.get('dry_run', False)
         token_retention_days = options.get('token_retention_days', 30)
+        if not 1 <= token_retention_days <= 3650:
+            raise CommandError('--token-retention-days must be between 1 and 3650')
+
         now = timezone.now()
 
         # Clean expired sessions

@@ -42,6 +42,9 @@ class Command(BaseCommand):
         days = options['days']
         quiet = options.get('quiet', False)
 
+        if not 1 <= days <= 3650:
+            raise CommandError('--days must be between 1 and 3650')
+
         if not quiet:
             self.stdout.write(f"Resolving predictions older than {days} days...")
 

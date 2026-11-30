@@ -7,7 +7,7 @@ Runs daily at 2:00 AM to prevent database clutter.
 import logging
 from datetime import timedelta
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 from django.db import transaction
 
@@ -38,6 +38,9 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         grace_days = options.get('days', 7)
         dry_run = options.get('dry_run', False)
+
+        if not 1 <= grace_days <= 3650:
+            raise CommandError('--days must be between 1 and 3650')
 
         cutoff = timezone.now() - timedelta(days=grace_days)
 
