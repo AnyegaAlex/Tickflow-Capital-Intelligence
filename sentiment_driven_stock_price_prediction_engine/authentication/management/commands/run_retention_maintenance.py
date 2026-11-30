@@ -17,8 +17,8 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         retention_days = options['audit_retention_days']
-        if retention_days < 1:
-            raise CommandError('--audit-retention-days must be at least 1')
+        if not 1 <= retention_days <= 3650:
+            raise CommandError('--audit-retention-days must be between 1 and 3650')
 
         failures = []
         tasks = [

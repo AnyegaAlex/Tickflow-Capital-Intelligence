@@ -56,6 +56,11 @@ def mock_db_connection():
 # ============================================================================
 
 class TestResolvePredictionsCommand:
+    @pytest.mark.parametrize('days', [0, -1, 3651])
+    def test_resolve_predictions_rejects_invalid_days(self, days):
+        with pytest.raises(CommandError, match='between 1 and 3650'):
+            call_command('resolve_predictions', days=days)
+
     def test_resolve_predictions_old_predictions(self):
         now = timezone.now()
         old_date = now - timedelta(days=8)
@@ -97,6 +102,11 @@ class TestResolvePredictionsCommand:
 # ============================================================================
 
 class TestPrunePredictionsCommand:
+    @pytest.mark.parametrize('limit', [0, -1, 100001])
+    def test_prune_predictions_rejects_unsafe_retention_limit(self, limit):
+        with pytest.raises(CommandError, match='between 1 and 100000'):
+            call_command('prune_predictions', max_per_symbol=limit)
+
     def test_prune_predictions_dry_run(self):
         symbol = "AAPL"
         for i in range(20):
@@ -179,6 +189,11 @@ class TestRefreshStockCacheCommand:
 # ============================================================================
 
 class TestUpdatePredictionAccuracyCommand:
+    @pytest.mark.parametrize('batch_size', [0, -1, 1001])
+    def test_update_accuracy_rejects_invalid_batch_size(self, batch_size):
+        with pytest.raises(CommandError, match='between 1 and 1000'):
+            call_command('update_prediction_accuracy', batch_size=batch_size)
+
     def test_update_accuracy_updates_users(self):
         user1 = UserFactory()
         user2 = UserFactory()

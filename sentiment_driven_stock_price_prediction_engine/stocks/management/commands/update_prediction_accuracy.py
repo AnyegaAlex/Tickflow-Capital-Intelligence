@@ -47,6 +47,9 @@ class Command(BaseCommand):
         dry_run = options.get('dry_run', False)
         quiet = options.get('quiet', False)
 
+        if not 1 <= batch_size <= 1000:
+            raise CommandError('--batch-size must be between 1 and 1000')
+
         try:
             connection.close_if_unusable_or_obsolete()
 

@@ -46,6 +46,9 @@ class Command(BaseCommand):
         dry_run = options.get('dry_run', False)
         quiet = options.get('quiet', False)
 
+        if not 1 <= max_per_symbol <= 100000:
+            raise CommandError('--max-per-symbol must be between 1 and 100000')
+
         if not quiet:
             self.stdout.write(f"Pruning predictions (max {max_per_symbol} per symbol)...")
 
