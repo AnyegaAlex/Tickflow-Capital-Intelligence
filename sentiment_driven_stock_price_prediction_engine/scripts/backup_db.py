@@ -142,8 +142,15 @@ class Command(BaseCommand):
                     )
                     try:
                         shutil.copyfileobj(process.stdout, compressed_output)
-                    finally:
                         process.stdout.close()
+                    except BaseException:
+                        # A local write/compression failure must not leave pg_dump
+                        # running or an unreaped child process behind.
+                        try:
+                            process.stdout.close()
+                        finally:
+                            self._terminate_and_reap(process)
+                        raise
                     returncode = process.wait()
 
                 if returncode != 0:
@@ -159,6 +166,22 @@ class Command(BaseCommand):
         except Exception:
             filepath.unlink(missing_ok=True)
             raise
+
+    @staticmethod
+    def _terminate_and_reap(process):
+        """Stop a still-running pg_dump and always wait for its process handle."""
+        try:
+            if process.poll() is None:
+                process.terminate()
+        except Exception:
+            # If polling or graceful termination fails, force-stop before reaping.
+            process.kill()
+
+        try:
+            process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
 
     @staticmethod
     def _verify_gzip_backup(filepath: Path):
