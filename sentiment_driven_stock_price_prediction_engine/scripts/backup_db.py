@@ -3,9 +3,9 @@
 import datetime
 import gzip
 import hashlib
-import re
 import logging
 import os
+import re
 import subprocess
 from pathlib import Path
 
