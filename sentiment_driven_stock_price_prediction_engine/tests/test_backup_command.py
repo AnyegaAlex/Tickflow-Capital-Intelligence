@@ -73,6 +73,45 @@ def test_failed_pg_dump_removes_partial_compressed_backup(tmp_path):
 
 
 @pytest.mark.django_db
+def test_streaming_failure_terminates_and_reaps_pg_dump(tmp_path):
+    captured = {}
+
+    class FakeProcess:
+        def __init__(self):
+            self.stdout = io.BytesIO(b'partial dump')
+            self.terminated = False
+            self.waited = False
+        def poll(self):
+            return None if not self.terminated else 1
+        def terminate(self):
+            self.terminated = True
+        def kill(self):
+            self.terminated = True
+        def wait(self, timeout=None):
+            self.waited = True
+            return 1
+
+    process = FakeProcess()
+    with override_settings(BASE_DIR=tmp_path, DATABASES=POSTGRES_SETTINGS):
+        with patch('scripts.backup_db.subprocess.Popen', return_value=process):
+            with patch('scripts.backup_db.shutil.copyfileobj', side_effect=OSError('disk full')):
+                with pytest.raises(OSError, match='disk full'):
+                    call_command('backup_db', '--local')
+
+    assert process.terminated is True
+    assert process.waited is True
+    assert list((tmp_path / 'backups').glob('tickflow_backup_*.sql.gz')) == []
+
+
+def test_gzip_integrity_verification_rejects_truncated_backup(tmp_path):
+    backup = tmp_path / 'truncated.sql.gz'
+    backup.write_bytes(gzip.compress(b'-- PostgreSQL database dump\\nSELECT 1;\\n')[:-5])
+
+    with pytest.raises(CommandError, match='gzip integrity verification'):
+        Command._verify_gzip_backup(backup)
+
+
+@pytest.mark.django_db
 def test_cloud_backup_uploads_and_deletes_expired_s3_versions(tmp_path):
     now = timezone.now()
     cutoff = now - timedelta(days=30)
