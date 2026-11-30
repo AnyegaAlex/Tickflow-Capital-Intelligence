@@ -6,7 +6,10 @@ import hashlib
 import logging
 import os
 import re
+import shutil
 import subprocess
+import tempfile
+import zlib
 from pathlib import Path
 
 from django.conf import settings
@@ -125,21 +128,72 @@ class Command(BaseCommand):
         env.setdefault('PGCONNECT_TIMEOUT', '10')
 
         try:
-            with gzip.open(filepath, 'wb') as output:
-                result = subprocess.run(
-                    command, stdout=output, stderr=subprocess.PIPE, env=env, check=False
-                )
-            if result.returncode != 0:
-                raise CommandError(
-                    f'pg_dump exited with status {result.returncode}; no usable backup was produced.'
-                )
+            # subprocess must write to a pipe, not directly to the gzip file
+            # descriptor. Passing a gzip wrapper as subprocess stdout bypasses
+            # its compression layer and produces plain SQL plus an empty gzip
+            # trailer. Stream the pipe through Python's gzip writer instead.
+            with tempfile.TemporaryFile() as stderr_output:
+                with gzip.open(filepath, 'wb') as compressed_output:
+                    process = subprocess.Popen(
+                        command,
+                        stdout=subprocess.PIPE,
+                        stderr=stderr_output,
+                        env=env,
+                    )
+                    try:
+                        shutil.copyfileobj(process.stdout, compressed_output)
+                        process.stdout.close()
+                    except BaseException:
+                        # A local write/compression failure must not leave pg_dump
+                        # running or an unreaped child process behind.
+                        try:
+                            process.stdout.close()
+                        finally:
+                            self._terminate_and_reap(process)
+                        raise
+                    returncode = process.wait()
+
+                if returncode != 0:
+                    raise CommandError(
+                        f'pg_dump exited with status {returncode}; no usable backup was produced.'
+                    )
+
             os.chmod(filepath, 0o600)
+            self._verify_gzip_backup(filepath)
         except FileNotFoundError as exc:
             filepath.unlink(missing_ok=True)
             raise CommandError('pg_dump is not installed in this runtime image.') from exc
         except Exception:
             filepath.unlink(missing_ok=True)
             raise
+
+    @staticmethod
+    def _terminate_and_reap(process):
+        """Stop a still-running pg_dump and always wait for its process handle."""
+        try:
+            if process.poll() is None:
+                process.terminate()
+        except Exception:
+            # If polling or graceful termination fails, force-stop before reaping.
+            process.kill()
+
+        try:
+            process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+
+    @staticmethod
+    def _verify_gzip_backup(filepath: Path):
+        """Read the complete gzip stream so truncation and CRC errors fail closed."""
+        try:
+            with gzip.open(filepath, 'rb') as backup:
+                while backup.read(1024 * 1024):
+                    pass
+        except (OSError, EOFError, zlib.error) as exc:
+            raise CommandError(
+                'Generated database backup failed gzip integrity verification.'
+            ) from exc
 
     @staticmethod
     def _get_s3_client():
