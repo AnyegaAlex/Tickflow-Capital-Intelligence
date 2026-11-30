@@ -1,5 +1,7 @@
 import gzip
+import hashlib
 import io
+from pathlib import Path
 from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -111,7 +113,11 @@ def test_cloud_backup_uploads_and_deletes_expired_s3_versions(tmp_path):
     assert len(fake_s3.uploads) == 1
     assert fake_s3.uploads[0][1] == 'tickflow-private-backups'
     assert fake_s3.uploads[0][2].startswith('backups/tickflow_backup_')
-    assert fake_s3.uploads[0][3] == {'ServerSideEncryption': 'AES256'}
+    extra_args = fake_s3.uploads[0][3]
+    assert extra_args['ServerSideEncryption'] == 'AES256'
+    assert extra_args['Metadata']['sha256'] == hashlib.sha256(
+        Path(fake_s3.uploads[0][0]).read_bytes()
+    ).hexdigest()
     assert fake_s3.deletions[0]['Delete']['Objects'] == [
         {'Key': f"backups/tickflow_backup_{(cutoff - timedelta(days=1)).strftime('%Y%m%dT%H%M%SZ')}.sql.gz", 'VersionId': 'old-v1'}
     ]
