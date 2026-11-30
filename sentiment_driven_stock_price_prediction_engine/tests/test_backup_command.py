@@ -118,7 +118,7 @@ def test_cloud_backup_uploads_and_deletes_expired_s3_versions(tmp_path):
     fake_s3 = FakeS3()
     captured = {}
     with override_settings(BASE_DIR=tmp_path, DATABASES=POSTGRES_SETTINGS):
-        with patch('scripts.backup_db.subprocess.run', side_effect=_fake_pg_dump(captured)):
+        with patch('scripts.backup_db.subprocess.Popen', side_effect=_fake_pg_dump(captured)):
             with patch.object(Command, '_get_s3_client', return_value=fake_s3):
                 with patch.dict('os.environ', {
                     'BACKUP_S3_BUCKET': 'tickflow-private-backups',
@@ -145,7 +145,7 @@ def test_backup_prefers_direct_backup_database_url(tmp_path):
     captured = {}
     direct_url = 'postgresql://backup_user:backup_password@ep-example.ap-southeast-1.aws.neon.tech/tickflow?sslmode=require'
     with override_settings(BASE_DIR=tmp_path, DATABASES=POSTGRES_SETTINGS):
-        with patch('scripts.backup_db.subprocess.run', side_effect=_fake_pg_dump(captured)):
+        with patch('scripts.backup_db.subprocess.Popen', side_effect=_fake_pg_dump(captured)):
             with patch.dict('os.environ', {'BACKUP_DATABASE_URL': direct_url}, clear=False):
                 call_command('backup_db', '--local')
 
@@ -164,7 +164,7 @@ def test_backup_rejects_neon_pooler_connection(tmp_path):
         }
     }
     with override_settings(BASE_DIR=tmp_path, DATABASES=pooled):
-        with patch('scripts.backup_db.subprocess.run') as run:
+        with patch('scripts.backup_db.subprocess.Popen') as run:
             with pytest.raises(CommandError, match='pooled'):
                 call_command('backup_db', '--local')
             run.assert_not_called()
@@ -173,7 +173,7 @@ def test_backup_rejects_neon_pooler_connection(tmp_path):
 @pytest.mark.django_db
 def test_cloud_backup_requires_bucket_before_running_pg_dump(tmp_path):
     with override_settings(BASE_DIR=tmp_path, DATABASES=POSTGRES_SETTINGS):
-        with patch('scripts.backup_db.subprocess.run') as run:
+        with patch('scripts.backup_db.subprocess.Popen') as run:
             with patch.dict('os.environ', {'BACKUP_S3_BUCKET': ''}, clear=False):
                 with pytest.raises(CommandError, match='BACKUP_S3_BUCKET'):
                     call_command('backup_db')
