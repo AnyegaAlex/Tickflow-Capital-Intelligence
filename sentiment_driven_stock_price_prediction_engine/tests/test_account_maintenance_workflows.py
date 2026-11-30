@@ -56,3 +56,13 @@ def test_external_actions_in_new_maintenance_workflows_are_sha_pinned():
                 continue
             action_ref = line.split("uses:", 1)[1].strip().split()[0]
             assert re.search(r"@[0-9a-f]{40}$", action_ref), action_ref
+
+
+def test_daily_backup_configuration_has_safe_defaults_and_explicit_region():
+    workflow = _workflow("daily_maintenance.yml")
+    assert "vars.BACKUP_S3_PREFIX || 'backups/'" in workflow
+    assert "vars.BACKUP_RETENTION_DAYS || '30'" in workflow
+    assert "vars.BACKUP_S3_SERVER_SIDE_ENCRYPTION || 'AES256'" in workflow
+    assert "AWS_REGION: ${{ vars.AWS_REGION }}" in workflow
+    assert "AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}" in workflow
+    assert "AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}" in workflow
