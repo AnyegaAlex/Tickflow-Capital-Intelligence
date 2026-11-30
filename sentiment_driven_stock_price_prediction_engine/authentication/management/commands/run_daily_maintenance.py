@@ -1,4 +1,4 @@
-"""Run account/audit retention and database backup as one scheduled job."""
+"""Create a database backup before running destructive retention maintenance."""
 
 import logging
 
@@ -9,22 +9,25 @@ logger = logging.getLogger(__name__)
 
 
 class Command(BaseCommand):
-    help = 'Run account deletion, audit-log cleanup and database backup'
+    help = 'Create a database backup, then run account and audit-log retention'
 
     def handle(self, *args, **options):
-        failures = []
-        tasks = [
-            'run_retention_maintenance',
-            'backup_db',
-        ]
+        # Retention can permanently delete user accounts and audit records.
+        # Never start it unless the backup command has completed successfully.
+        tasks = ('backup_db', 'run_retention_maintenance')
         for name in tasks:
             try:
                 call_command(name, stdout=self.stdout, stderr=self.stderr)
             except Exception as exc:
-                failures.append(name)
-                logger.exception('Daily maintenance task %s failed (%s)', name, type(exc).__name__)
+                logger.exception(
+                    'Daily maintenance stopped because %s failed (%s)',
+                    name,
+                    type(exc).__name__,
+                )
+                raise CommandError(
+                    f'Daily maintenance stopped: {name} failed; subsequent tasks were not run.'
+                ) from exc
 
-        if failures:
-            raise CommandError('Daily maintenance failed: ' + ', '.join(failures))
-
-        self.stdout.write(self.style.SUCCESS('Daily retention and backup maintenance completed.'))
+        self.stdout.write(
+            self.style.SUCCESS('Daily backup and retention maintenance completed.')
+        )

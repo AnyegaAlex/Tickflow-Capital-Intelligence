@@ -1,4 +1,7 @@
 import gzip
+import hashlib
+import io
+from pathlib import Path
 from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -61,8 +64,8 @@ def test_cloud_backup_uploads_and_deletes_expired_s3_versions(tmp_path):
         def paginate(self, **kwargs):
             return [{
                 'Versions': [
-                    {'Key': 'backups/old.sql.gz', 'VersionId': 'old-v1', 'LastModified': cutoff - timedelta(hours=1)},
-                    {'Key': 'backups/new.sql.gz', 'VersionId': 'new-v1', 'LastModified': now},
+                    {'Key': f"backups/tickflow_backup_{(cutoff - timedelta(days=1)).strftime('%Y%m%dT%H%M%SZ')}.sql.gz", 'VersionId': 'old-v1', 'LastModified': cutoff - timedelta(hours=1)},
+                    {'Key': f"backups/tickflow_backup_{now.strftime('%Y%m%dT%H%M%SZ')}.sql.gz", 'VersionId': 'new-v1', 'LastModified': now},
                 ],
                 'DeleteMarkers': [],
             }]
@@ -71,8 +74,21 @@ def test_cloud_backup_uploads_and_deletes_expired_s3_versions(tmp_path):
         def __init__(self):
             self.uploads = []
             self.deletions = []
+            self.uploaded_path = None
+            self.uploaded_metadata = {}
         def upload_file(self, path, bucket, key, ExtraArgs=None):
             self.uploads.append((path, bucket, key, ExtraArgs))
+            self.uploaded_path = path
+            self.uploaded_metadata = (ExtraArgs or {}).get('Metadata', {})
+        def head_object(self, **kwargs):
+            from pathlib import Path
+            return {
+                'ContentLength': Path(self.uploaded_path).stat().st_size,
+                'Metadata': self.uploaded_metadata,
+            }
+        def get_object(self, **kwargs):
+            from pathlib import Path
+            return {'Body': io.BytesIO(Path(self.uploaded_path).read_bytes())}
         def get_bucket_versioning(self, **kwargs):
             return {'Status': 'Enabled'}
         def get_paginator(self, name):
@@ -97,9 +113,13 @@ def test_cloud_backup_uploads_and_deletes_expired_s3_versions(tmp_path):
     assert len(fake_s3.uploads) == 1
     assert fake_s3.uploads[0][1] == 'tickflow-private-backups'
     assert fake_s3.uploads[0][2].startswith('backups/tickflow_backup_')
-    assert fake_s3.uploads[0][3] == {'ServerSideEncryption': 'AES256'}
+    extra_args = fake_s3.uploads[0][3]
+    assert extra_args['ServerSideEncryption'] == 'AES256'
+    assert extra_args['Metadata']['sha256'] == hashlib.sha256(
+        Path(fake_s3.uploads[0][0]).read_bytes()
+    ).hexdigest()
     assert fake_s3.deletions[0]['Delete']['Objects'] == [
-        {'Key': 'backups/old.sql.gz', 'VersionId': 'old-v1'}
+        {'Key': f"backups/tickflow_backup_{(cutoff - timedelta(days=1)).strftime('%Y%m%dT%H%M%SZ')}.sql.gz", 'VersionId': 'old-v1'}
     ]
 
 
