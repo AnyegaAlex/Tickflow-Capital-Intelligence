@@ -315,4 +315,5 @@ class TestCIPredictionGuard:
         wf = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "prediction_pipeline.yml"
         text = wf.read_text()
         assert "vars.PREDICTION_PIPELINE_ENABLED == 'true'" in text
-        assert "if: ${{ vars.PREDICTION_PIPELINE_ENABLED == 'true' }}" in text
+        assert "vars.PREDICTION_GENERATION_APPROVED == 'true'" in text
+        assert "if: ${{ vars.PREDICTION_PIPELINE_ENABLED == 'true' && vars.PREDICTION_GENERATION_APPROVED == 'true' }}" in text
