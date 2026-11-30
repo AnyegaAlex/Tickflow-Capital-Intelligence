@@ -15,6 +15,8 @@ def test_daily_maintenance_is_off_until_backup_restore_and_approval():
     assert "vars.DAILY_MAINTENANCE_APPROVED == 'true'" in workflow
     assert "vars.BACKUP_RESTORE_VERIFIED == 'true'" in workflow
     assert "python manage.py run_daily_maintenance" in workflow
+    assert "Verify backup-first maintenance implementation" in workflow
+    assert '("backup_db", "run_retention_maintenance")' in workflow
     assert "BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}" in workflow
     assert "BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}" in workflow
     assert "postgresql-client" in workflow

@@ -42,6 +42,29 @@ jobs:
           pip install -r requirements.txt
           pip install psycopg2-binary boto3
 
+      - name: Verify backup-first maintenance implementation
+        working-directory: sentiment_driven_stock_price_prediction_engine
+        run: |
+          python - <<'PYCODE'
+          import ast
+          from pathlib import Path
+
+          source = Path("authentication/management/commands/run_daily_maintenance.py").read_text()
+          tree = ast.parse(source)
+          tasks = None
+          for node in ast.walk(tree):
+              if isinstance(node, ast.Assign) and any(
+                  isinstance(target, ast.Name) and target.id == "tasks"
+                  for target in node.targets
+              ):
+                  tasks = ast.literal_eval(node.value)
+                  break
+          if tuple(tasks or ()) != ("backup_db", "run_retention_maintenance"):
+              raise SystemExit(
+                  "Daily maintenance is not backup-first. Merge the approved backup-retention fix before enabling this schedule."
+              )
+          PYCODE
+
       - name: Create backup, then run account and audit retention
         working-directory: sentiment_driven_stock_price_prediction_engine
         env:

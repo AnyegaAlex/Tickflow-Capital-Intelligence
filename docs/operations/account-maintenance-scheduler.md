@@ -16,6 +16,8 @@ Do not set either daily-maintenance gate until all of these are true:
 3. A real production backup is downloaded and restored into a disposable, isolated PostgreSQL database.
 4. The restored schema, table counts, and selected integrity checks pass.
 
+The workflow also performs a source-level preflight check and refuses to run unless the orchestrator's task order is exactly `backup_db` followed by `run_retention_maintenance`. This prevents accidental activation against the pre-PR-2 implementation even if an approval variable is set prematurely.
+
 The workflow requires these repository Actions variables:
 
 - `DAILY_MAINTENANCE_APPROVED`
