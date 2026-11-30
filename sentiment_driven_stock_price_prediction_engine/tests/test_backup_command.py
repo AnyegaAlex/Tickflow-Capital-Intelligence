@@ -95,7 +95,7 @@ def test_streaming_failure_terminates_and_reaps_pg_dump(tmp_path):
     with override_settings(BASE_DIR=tmp_path, DATABASES=POSTGRES_SETTINGS):
         with patch('scripts.backup_db.subprocess.Popen', return_value=process):
             with patch('scripts.backup_db.shutil.copyfileobj', side_effect=OSError('disk full')):
-                with pytest.raises(OSError, match='disk full'):
+                with pytest.raises(CommandError, match='Database backup or retention failed'):
                     call_command('backup_db', '--local')
 
     assert process.terminated is True
