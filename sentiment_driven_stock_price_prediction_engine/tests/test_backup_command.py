@@ -28,7 +28,7 @@ POSTGRES_SETTINGS = {
 }
 
 
-def _fake_pg_dump(captured, payload=b'-- PostgreSQL database dump\\nSELECT 1;\\n', returncode=0):
+def _fake_pg_dump(captured, payload=b'-- PostgreSQL database dump\nSELECT 1;\n', returncode=0):
     def popen(command, stdout, stderr, env):
         captured['command'] = command
         captured['env'] = env
