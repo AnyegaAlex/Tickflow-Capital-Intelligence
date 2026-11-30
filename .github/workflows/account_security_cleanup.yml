@@ -1,0 +1,82 @@
+name: Account Security Cleanup
+
+on:
+  schedule:
+    # 02:30 East Africa Time (UTC+3), for expired sessions and JWTs.
+    - cron: "30 23 * * *"
+    # 03:00 East Africa Time (UTC+3), for expired API keys.
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: account-security-cleanup-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  cleanup-sessions-and-tokens:
+    # Explicit approval required; missing variable keeps this job disabled.
+    if: ${{ vars.ACCOUNT_SECURITY_CLEANUP_APPROVED == 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '30 23 * * *') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c # v5.6.0
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: sentiment_driven_stock_price_prediction_engine/requirements.txt
+
+      - name: Install dependencies
+        working-directory: sentiment_driven_stock_price_prediction_engine
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install psycopg2-binary
+
+      - name: Clean expired sessions and blacklisted tokens
+        working-directory: sentiment_driven_stock_price_prediction_engine
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SECRET_KEY: ci-only-not-a-secret
+          SENTRY_DSN: ""
+        run: python manage.py cleanup_sessions --token-retention-days 30
+
+  cleanup-expired-api-keys:
+    if: ${{ vars.ACCOUNT_SECURITY_CLEANUP_APPROVED == 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '0 0 * * *') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c # v5.6.0
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: sentiment_driven_stock_price_prediction_engine/requirements.txt
+
+      - name: Install dependencies
+        working-directory: sentiment_driven_stock_price_prediction_engine
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install psycopg2-binary
+
+      - name: Deactivate expired API keys
+        working-directory: sentiment_driven_stock_price_prediction_engine
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SECRET_KEY: ci-only-not-a-secret
+          SENTRY_DSN: ""
+        run: python manage.py cleanup_api_keys
