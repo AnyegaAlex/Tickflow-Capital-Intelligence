@@ -28,31 +28,48 @@ POSTGRES_SETTINGS = {
 }
 
 
-def _fake_pg_dump(captured):
-    def run(command, stdout, stderr, env, check):
+def _fake_pg_dump(captured, payload=b'-- PostgreSQL database dump\\nSELECT 1;\\n', returncode=0):
+    def popen(command, stdout, stderr, env):
         captured['command'] = command
         captured['env'] = env
-        stdout.write(b'-- PostgreSQL database dump\\nSELECT 1;\\n')
-        return SimpleNamespace(returncode=0)
-    return run
+        captured['stdout'] = stdout
+        return SimpleNamespace(stdout=io.BytesIO(payload), wait=lambda: returncode)
+    return popen
 
 
 @pytest.mark.django_db
 def test_local_backup_uses_configured_database_host_and_is_gzipped(tmp_path):
     captured = {}
     with override_settings(BASE_DIR=tmp_path, DATABASES=POSTGRES_SETTINGS):
-        with patch('scripts.backup_db.subprocess.run', side_effect=_fake_pg_dump(captured)):
+        with patch('scripts.backup_db.subprocess.Popen', side_effect=_fake_pg_dump(captured)):
             call_command('backup_db', '--local')
 
     backups = list((tmp_path / 'backups').glob('tickflow_backup_*.sql.gz'))
     assert len(backups) == 1
     with gzip.open(backups[0], 'rb') as backup:
-        assert b'PostgreSQL database dump' in backup.read()
+        restored_bytes = backup.read()
+    assert b'PostgreSQL database dump' in restored_bytes
+    assert restored_bytes.startswith(b'-- PostgreSQL')
+    assert captured['stdout'] == -1  # subprocess.PIPE
     command = captured['command']
     assert command[command.index('--host') + 1] == POSTGRES_SETTINGS['default']['HOST']
     assert command[command.index('--port') + 1] == '5432'
     assert captured['env']['PGPASSWORD'] == 'test-db-password'
     assert captured['env']['PGSSLMODE'] == 'require'
+
+
+@pytest.mark.django_db
+def test_failed_pg_dump_removes_partial_compressed_backup(tmp_path):
+    captured = {}
+    with override_settings(BASE_DIR=tmp_path, DATABASES=POSTGRES_SETTINGS):
+        with patch(
+            'scripts.backup_db.subprocess.Popen',
+            side_effect=_fake_pg_dump(captured, returncode=1),
+        ):
+            with pytest.raises(CommandError, match='pg_dump exited with status 1'):
+                call_command('backup_db', '--local')
+
+    assert list((tmp_path / 'backups').glob('tickflow_backup_*.sql.gz')) == []
 
 
 @pytest.mark.django_db
