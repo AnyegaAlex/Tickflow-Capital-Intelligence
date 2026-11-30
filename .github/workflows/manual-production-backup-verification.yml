@@ -86,6 +86,9 @@ jobs:
           BACKUP_S3_KMS_KEY_ID: ${{ secrets.BACKUP_S3_KMS_KEY_ID }}
           SECRET_KEY: "github-actions-backup-verification-only"
           SENTRY_DSN: ""
+          # Django settings require this value at import time. The backup command
+          # never sends email; this placeholder is not a usable Brevo credential.
+          BREVO_API_KEY: "backup-verification-no-email"
         run: python manage.py backup_db
 
       - name: Confirm backup command completed
