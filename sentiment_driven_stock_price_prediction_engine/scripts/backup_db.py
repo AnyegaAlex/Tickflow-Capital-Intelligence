@@ -2,9 +2,14 @@
 
 import datetime
 import gzip
+import hashlib
 import logging
 import os
+import re
+import shutil
 import subprocess
+import tempfile
+import zlib
 from pathlib import Path
 
 from django.conf import settings
@@ -63,8 +68,14 @@ class Command(BaseCommand):
                     if not kms_key_id:
                         raise CommandError('BACKUP_S3_KMS_KEY_ID is required when using aws:kms.')
                     extra_args['SSEKMSKeyId'] = kms_key_id
-                client.upload_file(str(filepath), bucket, key, ExtraArgs=extra_args)
-                logger.info('Database backup uploaded to configured object storage.')
+                self._upload_and_verify_s3_backup(
+                    client=client,
+                    filepath=filepath,
+                    bucket=bucket,
+                    key=key,
+                    extra_args=extra_args,
+                )
+                logger.info('Database backup uploaded and integrity-verified in object storage.')
                 self._delete_expired_s3_backups(client, bucket, prefix, retention_days)
 
             self._delete_expired_local_backups(backup_dir, retention_days)
@@ -117,21 +128,72 @@ class Command(BaseCommand):
         env.setdefault('PGCONNECT_TIMEOUT', '10')
 
         try:
-            with gzip.open(filepath, 'wb') as output:
-                result = subprocess.run(
-                    command, stdout=output, stderr=subprocess.PIPE, env=env, check=False
-                )
-            if result.returncode != 0:
-                raise CommandError(
-                    f'pg_dump exited with status {result.returncode}; no usable backup was produced.'
-                )
+            # subprocess must write to a pipe, not directly to the gzip file
+            # descriptor. Passing a gzip wrapper as subprocess stdout bypasses
+            # its compression layer and produces plain SQL plus an empty gzip
+            # trailer. Stream the pipe through Python's gzip writer instead.
+            with tempfile.TemporaryFile() as stderr_output:
+                with gzip.open(filepath, 'wb') as compressed_output:
+                    process = subprocess.Popen(
+                        command,
+                        stdout=subprocess.PIPE,
+                        stderr=stderr_output,
+                        env=env,
+                    )
+                    try:
+                        shutil.copyfileobj(process.stdout, compressed_output)
+                        process.stdout.close()
+                    except BaseException:
+                        # A local write/compression failure must not leave pg_dump
+                        # running or an unreaped child process behind.
+                        try:
+                            process.stdout.close()
+                        finally:
+                            self._terminate_and_reap(process)
+                        raise
+                    returncode = process.wait()
+
+                if returncode != 0:
+                    raise CommandError(
+                        f'pg_dump exited with status {returncode}; no usable backup was produced.'
+                    )
+
             os.chmod(filepath, 0o600)
+            self._verify_gzip_backup(filepath)
         except FileNotFoundError as exc:
             filepath.unlink(missing_ok=True)
             raise CommandError('pg_dump is not installed in this runtime image.') from exc
         except Exception:
             filepath.unlink(missing_ok=True)
             raise
+
+    @staticmethod
+    def _terminate_and_reap(process):
+        """Stop a still-running pg_dump and always wait for its process handle."""
+        try:
+            if process.poll() is None:
+                process.terminate()
+        except Exception:
+            # If polling or graceful termination fails, force-stop before reaping.
+            process.kill()
+
+        try:
+            process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+
+    @staticmethod
+    def _verify_gzip_backup(filepath: Path):
+        """Read the complete gzip stream so truncation and CRC errors fail closed."""
+        try:
+            with gzip.open(filepath, 'rb') as backup:
+                while backup.read(1024 * 1024):
+                    pass
+        except (OSError, EOFError, zlib.error) as exc:
+            raise CommandError(
+                'Generated database backup failed gzip integrity verification.'
+            ) from exc
 
     @staticmethod
     def _get_s3_client():
@@ -145,6 +207,57 @@ class Command(BaseCommand):
             raise CommandError('AWS_REGION must identify the backup bucket region.')
         return boto3.client('s3', region_name=region)
 
+    @staticmethod
+    def _sha256_file(filepath: Path) -> str:
+        digest = hashlib.sha256()
+        with filepath.open('rb') as source:
+            for chunk in iter(lambda: source.read(1024 * 1024), b''):
+                digest.update(chunk)
+        return digest.hexdigest()
+
+    def _upload_and_verify_s3_backup(self, client, filepath, bucket, key, extra_args):
+        # Store a local SHA-256 in object metadata, then independently read the
+        # object back and compare the complete byte stream before retention.
+        expected_size = filepath.stat().st_size
+        expected_sha256 = self._sha256_file(filepath)
+        upload_args = dict(extra_args)
+        metadata = dict(upload_args.get('Metadata', {}))
+        metadata['sha256'] = expected_sha256
+        upload_args['Metadata'] = metadata
+
+        client.upload_file(str(filepath), bucket, key, ExtraArgs=upload_args)
+
+        head = client.head_object(Bucket=bucket, Key=key)
+        if head.get('ContentLength') != expected_size:
+            raise CommandError('Uploaded S3 backup size does not match the local backup.')
+        remote_metadata = head.get('Metadata') or {}
+        if remote_metadata.get('sha256') != expected_sha256:
+            raise CommandError('Uploaded S3 backup metadata checksum does not match.')
+
+        response = client.get_object(Bucket=bucket, Key=key)
+        body = response['Body']
+        actual_digest = hashlib.sha256()
+        actual_size = 0
+        try:
+            for chunk in iter(lambda: body.read(1024 * 1024), b''):
+                actual_size += len(chunk)
+                actual_digest.update(chunk)
+        finally:
+            body.close()
+
+        if actual_size != expected_size or actual_digest.hexdigest() != expected_sha256:
+            raise CommandError('Downloaded S3 backup failed its SHA-256 integrity check.')
+
+    @staticmethod
+    def _is_backup_object_key(key, prefix):
+        if not isinstance(key, str):
+            return False
+        if prefix and not key.startswith(prefix):
+            return False
+        relative_key = key[len(prefix):] if prefix else key
+        # Only keys generated by this command are eligible for retention.
+        return re.fullmatch(r'tickflow_backup_[0-9]{8}T[0-9]{6}Z\.sql\.gz', relative_key) is not None
+
     def _delete_expired_s3_backups(self, client, bucket, prefix, retention_days):
         cutoff = timezone.now() - datetime.timedelta(days=retention_days)
         versioning = client.get_bucket_versioning(Bucket=bucket).get('Status')
@@ -154,13 +267,21 @@ class Command(BaseCommand):
             paginator = client.get_paginator('list_object_versions')
             for page in paginator.paginate(Bucket=bucket, Prefix=prefix):
                 for item in page.get('Versions', []) + page.get('DeleteMarkers', []):
-                    if item.get('LastModified') and item['LastModified'] < cutoff:
+                    if (
+                        self._is_backup_object_key(item.get('Key'), prefix)
+                        and item.get('LastModified')
+                        and item['LastModified'] < cutoff
+                    ):
                         expired.append({'Key': item['Key'], 'VersionId': item['VersionId']})
         else:
             paginator = client.get_paginator('list_objects_v2')
             for page in paginator.paginate(Bucket=bucket, Prefix=prefix):
                 for item in page.get('Contents', []):
-                    if item.get('LastModified') and item['LastModified'] < cutoff:
+                    if (
+                        self._is_backup_object_key(item.get('Key'), prefix)
+                        and item.get('LastModified')
+                        and item['LastModified'] < cutoff
+                    ):
                         expired.append({'Key': item['Key']})
 
         for offset in range(0, len(expired), 1000):
