@@ -1,24 +1,119 @@
 {
   "document": "privacy",
-  "version": "2026-11-24",
+  "version": "2026-12-02",
   "blocks": [
-    { "type": "heading", "text": "Information We Collect" },
-    { "type": "paragraph", "text": "We collect information you provide when creating or managing an account, such as your username, email address, and profile details. The app also stores your investment preferences, watchlist, and API access settings. Account creation does not require payment information." },
-    { "type": "heading", "text": "How We Use Your Information" },
-    { "type": "paragraph", "text": "We use your information to provide, maintain, and improve our services, and to communicate with you." },
-    { "type": "heading", "text": "Cookies and Analytics" },
-    { "type": "paragraph", "text": "Essential browser storage supports core service functionality and security. If you allow analytics, Google Analytics may collect information about how the site is used. Analytics remains disabled until you choose to enable it. You can change your choice at any time using the privacy preferences control in the site footer." },
-    { "type": "consent_button", "label": "Manage privacy preferences", "event": "tickflow:open-consent-settings" },
-    { "type": "heading", "text": "Data Security" },
-    { "type": "paragraph", "text": "We implement appropriate technical and organizational measures to protect your personal information." },
-    { "type": "heading", "text": "Your Rights" },
-    { "type": "paragraph", "text": "You have the right to access, correct, or delete your personal information at any time." },
-    { "type": "heading", "text": "Contact Us" },
     {
-      "type": "paragraph_with_link",
-      "before": "If you have any questions about this Privacy Policy, please contact us at",
-      "link": { "text": "privacy@tickflow.com", "href": "mailto:privacy@tickflow.com" },
-      "after": "."
+      "type": "heading",
+      "text": "1. Scope and responsible entity"
+    },
+    {
+      "type": "paragraph",
+      "text": "This draft privacy notice concerns the hosted TickFlow Intelligence application at intelligence.tickflowcapital.com only. It does not cover the TickFlow Capital public corporate website, TIES or other business lines, which require separate notices where personal data is processed."
+    },
+    {
+      "type": "paragraph",
+      "text": "TickFlow Capital Limited, a Kenyan private company, company number PVT-6Y1YWM6V, is the intended operator and controller for account administration and the company’s own service operations. The actual controller/processor roles must be verified against deployed data flows and any customer arrangements before this notice is approved. The current registered office and monitored privacy-request channel remain to be verified."
+    },
+    {
+      "type": "heading",
+      "text": "2. Information that may be processed"
+    },
+    {
+      "type": "paragraph",
+      "text": "Depending on the features used, the application may process account and authentication information such as username, email address, password hash and email-verification status; profile and onboarding information; preferences, watchlists and selected instruments; investment goals, trading experience or risk preferences where supplied by a user; API-key metadata and usage; support messages; security and audit events; device, network and IP information; diagnostic/error data; and analytics or communication preferences."
+    },
+    {
+      "type": "paragraph",
+      "text": "Do not submit passwords, API secrets, broker credentials, payment-card details or identity documents through general support channels. The exact production fields, collection points, retention and access rules must be confirmed against the deployed application."
+    },
+    {
+      "type": "heading",
+      "text": "3. Purposes and lawful bases"
+    },
+    {
+      "type": "paragraph",
+      "text": "Information may be used to create and administer accounts, authenticate users, provide requested features, maintain security, prevent abuse, respond to support requests, operate email verification and account-security messages, manage user preferences, and meet applicable legal obligations. Optional analytics or marketing communications require separate assessment and appropriate choices."
+    },
+    {
+      "type": "paragraph",
+      "text": "The lawful basis must be documented for each purpose and data category under the applicable law. This draft does not claim that a blanket legitimate-interests assessment or all consent requirements have been completed. Acknowledging this notice is not consent to every processing activity."
+    },
+    {
+      "type": "heading",
+      "text": "4. Service providers and disclosures"
+    },
+    {
+      "type": "paragraph",
+      "text": "The application has used or been configured to use external hosting, database, transactional email, monitoring, analytics and market/news providers. Brevo is used for transactional email. The complete active vendor list, legal entities, purposes, sub-processors, current regions, retention settings and executed contractual terms must be verified against production accounts and provider agreements before this notice is approved. Internal registers are an investigation inventory, not proof that every listed provider is active or contractually cleared."
+    },
+    {
+      "type": "paragraph",
+      "text": "Personal data may also be disclosed where required by law or valid legal process, to professional advisers subject to confidentiality, or in a properly assessed corporate transaction. Any disclosure must have an appropriate legal basis and safeguards."
+    },
+    {
+      "type": "heading",
+      "text": "5. International transfers"
+    },
+    {
+      "type": "paragraph",
+      "text": "Some service providers may process information outside Kenya. The recipient, country, data categories, purposes, onward access, transfer basis and safeguards must be documented and assessed for each actual transfer. This draft does not give a blanket assurance that every international transfer has been assessed or safeguarded."
+    },
+    {
+      "type": "heading",
+      "text": "6. Retention and deletion"
+    },
+    {
+      "type": "paragraph",
+      "text": "Personal data should be retained only for as long as necessary for the documented purpose, applicable legal obligations, dispute handling and security needs. Fixed periods must be supported by an approved category-by-category retention schedule. Account deletion, audit-log cleanup, backup expiry and provider-side deletion must be verified through production job configuration, execution logs and lifecycle settings."
+    },
+    {
+      "type": "paragraph",
+      "text": "The existence of management commands or proposed retention periods in source code does not prove that deletion schedules run successfully or that data is removed from all systems and backups."
+    },
+    {
+      "type": "heading",
+      "text": "7. Cookies, analytics and preferences"
+    },
+    {
+      "type": "paragraph",
+      "text": "Essential browser storage may support authentication, session continuity and security. The application has a consent-management implementation intended to keep optional analytics disabled until an affirmative choice is recorded where consent is required, and to let users change or withdraw that choice. Local browser tests have covered consent flows; hosted Vercel analytics transport and live provider-account settings remain to be verified before exact vendor behaviour is promised."
+    },
+    {
+      "type": "consent_button",
+      "label": "Manage privacy preferences",
+      "event": "tickflow:open-consent-settings"
+    },
+    {
+      "type": "heading",
+      "text": "8. Security and incidents"
+    },
+    {
+      "type": "paragraph",
+      "text": "The company applies or is implementing technical and organisational safeguards appropriate to the data and risks. The final notice must describe only controls verified in the current production environment. No system or transmission method can be guaranteed completely secure. Incident contacts, escalation, response exercises and notification decisions must be supported by the current incident-response plan and applicable law."
+    },
+    {
+      "type": "heading",
+      "text": "9. Data subject rights and complaints"
+    },
+    {
+      "type": "paragraph",
+      "text": "Subject to the conditions and exceptions in applicable law, data subjects may have rights to be informed, access personal data, request correction or deletion, object to or restrict certain processing, request portability where applicable, and withdraw consent where consent is the basis. A verified, monitored request channel, identity-verification process, case owner and statutory response workflow must be confirmed before this notice is effective. A data subject may also contact the Office of the Data Protection Commissioner in Kenya."
+    },
+    {
+      "type": "heading",
+      "text": "10. Children and changes"
+    },
+    {
+      "type": "paragraph",
+      "text": "The product’s intended audience and any age-related restrictions must be confirmed against the actual service and applicable law. This notice may be revised when processing, providers or legal requirements change. The approved version must show its version, review date and effective date."
+    },
+    {
+      "type": "heading",
+      "text": "11. Contact"
+    },
+    {
+      "type": "paragraph",
+      "text": "A monitored privacy-request email address and escalation route must be verified and published before this notice becomes effective. Do not treat an unverified mailbox or registered-office address as a confirmed privacy request or formal notice channel."
     }
   ]
 }

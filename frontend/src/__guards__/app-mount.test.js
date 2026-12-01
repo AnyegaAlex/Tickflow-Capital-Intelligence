@@ -14,3 +14,14 @@ describe('App mounts the legal gate', () => {
     expect(src.indexOf('<LegalAcceptanceGate />')).toBeGreaterThan(src.indexOf('<AppContent />'));
   });
 });
+
+
+describe('App analytics consent boundary', () => {
+  it('does not mount Vercel Analytics outside the consent manager', () => {
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const src = fs.readFileSync(path.join(here, '..', 'App.jsx'), 'utf-8');
+    expect(src).not.toMatch(/import\s*\{\s*Analytics\s*\}\s*from\s*['"]@vercel\/analytics\/react['"]/);
+    expect(src).not.toMatch(/<Analytics\s*\/>/);
+    expect(src.match(/<ConsentManager\s*\/>/g) || []).toHaveLength(1);
+  });
+});

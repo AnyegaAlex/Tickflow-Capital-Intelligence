@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Analytics } from '@vercel/analytics/react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { initializeConsentMode, updateAnalyticsConsent, trackPageView } from '@/utils/analytics';
 
 const STORAGE_KEY = 'tickflow_consent_v1';
@@ -32,6 +32,7 @@ const readPreferences = () => {
 };
 
 const ConsentManager = () => {
+  const location = useLocation();
   const [preferences, setPreferences] = useState(null);
   const [showBanner, setShowBanner] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -46,7 +47,6 @@ const ConsentManager = () => {
 
     if (saved) {
       updateAnalyticsConsent(saved.analytics);
-      if (saved.analytics) trackPageView(window.location.pathname);
     }
 
     const openSettings = () => {
@@ -57,6 +57,12 @@ const ConsentManager = () => {
     window.addEventListener('tickflow:open-consent-settings', openSettings);
     return () => window.removeEventListener('tickflow:open-consent-settings', openSettings);
   }, []);
+
+  useEffect(() => {
+    if (preferences?.analytics === true) {
+      trackPageView(location.pathname);
+    }
+  }, [preferences?.analytics, location.pathname]);
 
   const savePreferences = useCallback((analytics) => {
     const next = { necessary: true, analytics, updatedAt: new Date().toISOString() };
@@ -69,7 +75,6 @@ const ConsentManager = () => {
     setShowBanner(false);
     setShowSettings(false);
     updateAnalyticsConsent(analytics);
-    if (analytics) trackPageView(window.location.pathname);
   }, []);
 
   const openSettings = () => {
