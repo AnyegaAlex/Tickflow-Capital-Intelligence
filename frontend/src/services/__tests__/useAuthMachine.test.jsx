@@ -2,7 +2,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import React from 'react';
 
 // Mock client BEFORE import
 vi.mock('@/services/client', () => ({
@@ -201,7 +200,8 @@ describe('useAuth hook', () => {
         refreshedUser = await result.current.refreshUser();
       });
 
-      expect(refreshedUser?.username).toBe('test');
+      expect(refreshedUser).toMatchObject({ id: 1, username: 'test', email_verified: true });
+      expect(result.current.user).toMatchObject({ id: 1, username: 'test', email_verified: true });
     });
   });
 
