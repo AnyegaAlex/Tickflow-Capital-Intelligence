@@ -1,4 +1,5 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import PropTypes from 'prop-types';
+import { createContext, useState, useContext, useEffect, useRef } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import apiClient from '@/services/client';
@@ -6,15 +7,17 @@ import apiClient from '@/services/client';
 export const OnboardingContext = createContext();
 
 export const OnboardingProvider = ({ children }) => {
-  const { user, updateUser, refreshUser } = useAuth();
+  const { user } = useAuth();
   const [isComplete, setIsComplete] = useLocalStorage('onboardingComplete', false);
+  const setIsCompleteRef = useRef(setIsComplete);
+  setIsCompleteRef.current = setIsComplete;
   const [step, setStep] = useState('welcome');
   const [persona, setPersona] = useState(null);
 
   // Sync with backend when user loads
   useEffect(() => {
     if (user) {
-      setIsComplete(user.onboarded || false);
+      setIsCompleteRef.current(user.onboarded || false);
       setPersona(user.persona || null);
     }
   }, [user]);
@@ -32,22 +35,10 @@ export const OnboardingProvider = ({ children }) => {
       console.log('[OnboardingContext] Saving profile...', payload);
       
       // Direct API call to update profile
-      await apiClient.patch('/auth/profile/', payload);
+      await apiClient.patch('/auth/profile/update/', payload);
       
-      console.log('[OnboardingContext] Profile saved, refreshing user...');
-      
-      // Refresh user context
-      const refreshedUser = await refreshUser();
-      console.log('[OnboardingContext] User refreshed:', refreshedUser);
-      
-      // Force update if needed (prevents race conditions)
-      if (!refreshedUser?.onboarded) {
-        console.warn('[OnboardingContext] refreshUser returned stale data, forcing update...');
-        updateUser({ ...(refreshedUser || user), onboarded: true });
-      }
-      
-      setIsComplete(true);
-      console.log('[OnboardingContext] Onboarding complete!');
+      // Completion state is derived from the refreshed authenticated profile.
+      // Do not mark onboarding complete from the PATCH response alone.
       
     } catch (error) {
       console.error('[OnboardingContext] Failed to complete onboarding:', error);
@@ -74,6 +65,10 @@ export const OnboardingProvider = ({ children }) => {
       {children}
     </OnboardingContext.Provider>
   );
+};
+
+OnboardingProvider.propTypes = {
+  children: PropTypes.node.isRequired,
 };
 
 export const useOnboarding = () => {

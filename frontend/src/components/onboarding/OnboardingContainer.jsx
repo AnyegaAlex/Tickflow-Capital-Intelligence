@@ -18,11 +18,14 @@ import { X } from 'lucide-react';
 const steps = ['welcome', 'profile', 'persona', 'tour', 'complete'];
 const stepLabels = ['Welcome', 'About You', 'Persona', 'Dashboard Tour', "You're Ready!"];
 
+const PROFILE_REFRESH_ERROR = 'Your changes were saved, but we could not refresh your account details. Please try again.';
+const ONBOARDING_VERIFY_ERROR = 'Your setup was saved, but we could not confirm that onboarding is complete. Please try again.';
+
 const OnboardingContainer = () => {
   const navigate = useNavigate();
   const redirectTimerRef = useRef(null);
   const prefersReducedMotion = useReducedMotion();
-  const { user, isAuthenticated, isLoading, updateUser } = useAuth();
+  const { user, isAuthenticated, isLoading, refreshUser } = useAuth();
   const { completeOnboarding } = useOnboarding();
   
   const [step, setStep] = useState(() => {
@@ -65,10 +68,14 @@ const OnboardingContainer = () => {
     setOnboardingData(prev => ({ ...prev, persona }));
     
     try {
-      await updateUser({ persona });
+      await apiClient.patch('/auth/profile/update/', { persona });
+      const refreshedUser = await refreshUser();
+      if (!refreshedUser) throw new Error(PROFILE_REFRESH_ERROR);
       updateStep('tour');
     } catch (err) {
-      setError(getActionErrorMessage(err, 'We couldn’t save your selection. Please try again.'));
+      setError(err.message === PROFILE_REFRESH_ERROR
+        ? PROFILE_REFRESH_ERROR
+        : getActionErrorMessage(err, 'We couldn’t save your selection. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -80,13 +87,16 @@ const OnboardingContainer = () => {
     try {
       // Skip the request entirely when the user left both fields blank.
       if (names.first_name || names.last_name) {
-        await apiClient.patch('/auth/profile/', names);
-        await updateUser();
+        await apiClient.patch('/auth/profile/update/', names);
+        const refreshedUser = await refreshUser();
+        if (!refreshedUser) throw new Error(PROFILE_REFRESH_ERROR);
       }
       setOnboardingData(prev => ({ ...prev, ...names }));
       updateStep('persona');
     } catch (err) {
-      setError(getActionErrorMessage(err, 'We couldn’t save your name. Please try again.'));
+      setError(err.message === PROFILE_REFRESH_ERROR
+        ? PROFILE_REFRESH_ERROR
+        : getActionErrorMessage(err, 'We couldn’t save your name. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -100,13 +110,9 @@ const OnboardingContainer = () => {
       await completeOnboarding(onboardingData.persona || user?.persona || null);
       setShowConfetti(true);
       updateStep('complete');
-
-      // Refresh the account after entering the completion step so the
-      // onboarding guard does not redirect before the celebration is shown.
-      try {
-        await updateUser();
-      } catch {
-        setError('Your setup has been saved. We couldn’t refresh your account details, but you can continue to your dashboard.');
+      const refreshedUser = await refreshUser();
+      if (!refreshedUser || refreshedUser.onboarded !== true) {
+        throw new Error(ONBOARDING_VERIFY_ERROR);
       }
 
       // Keep the completion moment visible, then navigate without reloading the app.
@@ -115,7 +121,11 @@ const OnboardingContainer = () => {
         navigate('/dashboard', { replace: true });
       }, 3000);
     } catch (err) {
-      setError(getActionErrorMessage(err, 'We couldn’t finish setting up your account. Please try again.'));
+      setShowConfetti(false);
+      updateStep('tour');
+      setError(err.message === ONBOARDING_VERIFY_ERROR
+        ? ONBOARDING_VERIFY_ERROR
+        : getActionErrorMessage(err, 'We couldn’t finish setting up your account. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -128,11 +138,16 @@ const OnboardingContainer = () => {
 
     try {
       await completeOnboarding(onboardingData.persona || user?.persona || null);
-      await updateUser();
+      const refreshedUser = await refreshUser();
+      if (!refreshedUser || refreshedUser.onboarded !== true) {
+        throw new Error(ONBOARDING_VERIFY_ERROR);
+      }
       sessionStorage.removeItem('onboardingStep');
       navigate('/dashboard', { replace: true });
     } catch (err) {
-      setError(getActionErrorMessage(err, 'We couldn’t finish setting up your account. Please try again.'));
+      setError(err.message === ONBOARDING_VERIFY_ERROR
+        ? ONBOARDING_VERIFY_ERROR
+        : getActionErrorMessage(err, 'We couldn’t finish setting up your account. Please try again.'));
     } finally {
       setLoading(false);
     }
