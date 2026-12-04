@@ -1,23 +1,78 @@
 {
   "document": "terms",
-  "version": "2026-11-24",
+  "version": "2026-12-02",
   "blocks": [
-    { "type": "heading", "text": "Acceptance of Terms" },
-    { "type": "paragraph", "text": "By using TickFlow Intelligence, you agree to these terms and conditions." },
-    { "type": "heading", "text": "Use of Service" },
-    { "type": "paragraph", "text": "You may use the service for personal and commercial purposes in accordance with these terms." },
-    { "type": "heading", "text": "Intellectual Property" },
-    { "type": "paragraph", "text": "All content and code in TickFlow Intelligence is open source under the MIT License." },
-    { "type": "heading", "text": "Disclaimer" },
-    { "type": "paragraph", "text": "This platform provides LSTM + FinBERT-driven financial intelligence for informational purposes only. It is not financial advice." },
-    { "type": "heading", "text": "Limitation of Liability" },
-    { "type": "paragraph", "text": "TickFlow Capital is not liable for any decisions made based on the information provided." },
-    { "type": "heading", "text": "Contact Us" },
     {
-      "type": "paragraph_with_link",
-      "before": "For any questions, please contact us at",
-      "link": { "text": "legal@tickflow.com", "href": "mailto:legal@tickflow.com" },
-      "after": "."
+      "type": "heading",
+      "text": "1. Scope and contracting entity"
+    },
+    {
+      "type": "paragraph",
+      "text": "These draft terms apply to the hosted TickFlow Intelligence application at intelligence.tickflowcapital.com. The intended operating and contracting entity is TickFlow Capital Limited, a Kenyan private company, company number PVT-6Y1YWM6V, incorporated on 13 January 2026. The current registered office, authorised signatory and final contracting details must be verified against current company records before approval."
+    },
+    {
+      "type": "paragraph",
+      "text": "TickFlow Intelligence is a product of TickFlow Capital Limited, not a separate legal person. These terms concern the hosted Intelligence application only. They do not govern the parent-company website, TIES, the separate Tick-Flow macro research initiative, or any separately contracted consulting, validation, API or infrastructure engagement."
+    },
+    {
+      "type": "heading",
+      "text": "2. Service and research outputs"
+    },
+    {
+      "type": "paragraph",
+      "text": "The application may present market information, news-derived analysis, sentiment classifications, technical indicators, model outputs, confidence values and recommendation-style labels. Data and outputs can be inaccurate, incomplete, delayed or unavailable. A disclaimer does not determine the financial regulatory classification of the service. The actual functionality, labels, user preferences, customer types, distribution and fees require a written Kenyan regulatory-perimeter assessment before launch."
+    },
+    {
+      "type": "paragraph",
+      "text": "Do not treat any output as a guarantee of accuracy, return or risk reduction. The application does not replace independent research or advice from an appropriately qualified and authorised professional. Outputs may include labels such as Buy, Sell or Hold, and must not be represented as having no recommendation-like effect without reviewing the actual product behaviour."
+    },
+    {
+      "type": "heading",
+      "text": "3. Accounts and acceptable use"
+    },
+    {
+      "type": "paragraph",
+      "text": "Users must provide accurate account information, protect authentication credentials, use the service lawfully and promptly report suspected unauthorised access. Account eligibility, rate limits, API access, suspension rules and security controls are subject to the verified production configuration and final approved terms."
+    },
+    {
+      "type": "paragraph",
+      "text": "Users must not bypass authentication or usage controls, access another tenant’s data, disrupt the service, misuse provider content or redistribute third-party data without the required rights. Public availability of a feature or field does not grant permission to copy, resell, publish or redistribute its underlying content."
+    },
+    {
+      "type": "heading",
+      "text": "4. Intellectual property and open source"
+    },
+    {
+      "type": "paragraph",
+      "text": "The public TickFlow Intelligence source repository is published under a separate MIT licence. The MIT licence governs the code and other material covered by that repository licence and its notices. It does not automatically grant rights to hosted-service data, third-party content, news, model weights, datasets, trademarks, provider materials or services outside its scope."
+    },
+    {
+      "type": "paragraph",
+      "text": "Ownership review required: the repository is published under the GitHub account AnyegaAlex and its licence notice identifies an individual author. A complete chain of title for founder-created work, contributors and related project assets has not been evidenced. These draft terms do not claim that TickFlow Capital Limited owns or may relicense every contribution or third-party component."
+    },
+    {
+      "type": "heading",
+      "text": "5. Third-party data and services"
+    },
+    {
+      "type": "paragraph",
+      "text": "Market data, news, model assets, hosting, email and other services may be supplied by third parties. Access through a provider account or user-supplied API key does not, by itself, grant TickFlow or the user rights to hosted display, caching, transformation, commercial use, model training or redistribution. Provider-by-provider permissions and attribution obligations must be documented before the relevant use is enabled."
+    },
+    {
+      "type": "heading",
+      "text": "6. Availability, liability and disputes"
+    },
+    {
+      "type": "paragraph",
+      "text": "No service-level commitment, uptime guarantee, liability cap, indemnity, cancellation term or dispute mechanism is approved by this draft. Any final provisions must be reviewed by Kenyan commercial counsel and must preserve mandatory statutory and consumer rights and liabilities that cannot lawfully be excluded."
+    },
+    {
+      "type": "heading",
+      "text": "7. Changes and contact"
+    },
+    {
+      "type": "paragraph",
+      "text": "These terms are a working draft and are not effective. A final version must identify its approver, version and effective date and must be published through the approved release process. A monitored legal contact and formal notice procedure must be verified before publication."
     }
   ]
 }

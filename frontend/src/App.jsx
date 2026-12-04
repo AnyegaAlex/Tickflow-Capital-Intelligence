@@ -1,6 +1,6 @@
 /**
  * Production-Ready App Component
- * 
+ *
  * Features:
  * - Lazy loading with Suspense for code splitting
  * - Proper route protection with tier-based access
@@ -8,20 +8,18 @@
  * - Analytics integration
  * - Error boundaries
  * - Optimized bundle size
- * 
+ *
  * @version 2.0.0
  * @author Tickflow Capital
  */
 
 import { Suspense, lazy, useEffect, useRef } from "react";
-import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { TooltipProvider } from "@radix-ui/react-tooltip";
 import { MotionConfig } from 'framer-motion';
-import { trackPageView } from './utils/analytics';
 import ConsentManager from './components/consent/ConsentManager';
-import { Analytics } from '@vercel/analytics/react';
 
 // ============================================================================
 // Lazy Load Components
@@ -54,8 +52,7 @@ const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const ResendVerification = lazy(() => import("./pages/ResendVerification"));
 const WeeklyDigestUnsubscribe = lazy(() => import("./pages/WeeklyDigestUnsubscribe"));
 const CancelDeletion = lazy(() => import("./pages/CancelDeletion"));
-const Privacy = lazy(() => import("./pages/Privacy"));
-const Terms = lazy(() => import("./pages/Terms"));
+const LegalCenter = lazy(() => import("./pages/LegalCenter"));
 const Onboarding = lazy(() => import("./pages/Onboarding"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const NewsAnalysis = lazy(() => import("./pages/NewsAnalysis"));
@@ -104,23 +101,6 @@ function useEnforceDarkMode() {
 }
 
 // ============================================================================
-// Analytics
-// ============================================================================
-
-const AnalyticsTracker = () => {
-  const location = useLocation();
-
-  useEffect(() => {
-    if (import.meta.env.PROD) {
-      // Never send query strings: verification and password-reset links contain one-time tokens.
-      trackPageView(location.pathname);
-    }
-  }, [location]);
-
-  return null;
-};
-
-// ============================================================================
 // Auth Route Check
 // ============================================================================
 
@@ -137,11 +117,12 @@ const isAuthRoute = (pathname) => {
     '/cancel-deletion',
     '/privacy',
     '/terms',
+    '/legal',
     '/onboarding',
     '/unauthorized',
   ];
-  
-  return authRoutes.some(route => 
+
+  return authRoutes.some(route =>
     pathname === route || pathname.startsWith(route + '/')
   );
 };
@@ -163,6 +144,25 @@ const AppContent = () => {
       '/': 'TickFlow Intelligence | Stock Research Workspace',
       '/privacy': 'Privacy Policy | TickFlow Intelligence',
       '/terms': 'Terms of Service | TickFlow Intelligence',
+      '/legal': 'Legal Centre | TickFlow Intelligence',
+      '/legal/terms': 'Terms of Service | TickFlow Intelligence',
+      '/legal/privacy': 'Privacy Policy | TickFlow Intelligence',
+      '/legal/financial-disclaimer': 'Financial Disclaimer | TickFlow Intelligence',
+      '/legal/risk-disclosure': 'Risk Disclosure | TickFlow Intelligence',
+      '/legal/cookies': 'Cookie Policy | TickFlow Intelligence',
+      '/legal/data-processing': 'Data Processing Information | TickFlow Intelligence',
+      '/legal/market-data': 'Market Data Disclaimer | TickFlow Intelligence',
+      '/legal/methodology': 'Research Methodology | TickFlow Intelligence',
+      '/legal/ai-disclosure': 'AI Disclosure | TickFlow Intelligence',
+      '/legal/performance-disclosure': 'Performance Disclosure | TickFlow Intelligence',
+      '/legal/attribution': 'Third-Party Attribution | TickFlow Intelligence',
+      '/legal/api-terms': 'API Terms | TickFlow Intelligence',
+      '/legal/subscription-terms': 'Subscription Terms | TickFlow Intelligence',
+      '/legal/refunds': 'Refund and Cancellation Policy | TickFlow Intelligence',
+      '/legal/acceptable-use': 'Acceptable Use Policy | TickFlow Intelligence',
+      '/legal/account-termination': 'Account Suspension and Termination | TickFlow Intelligence',
+      '/legal/intellectual-property': 'Intellectual Property Notice | TickFlow Intelligence',
+      '/legal/contact': 'Contact and Legal Notices | TickFlow Intelligence',
       '/login': 'Sign in | TickFlow Intelligence',
       '/signup': 'Create account | TickFlow Intelligence',
       '/forgot-password': 'Reset your password | TickFlow Intelligence',
@@ -173,7 +173,7 @@ const AppContent = () => {
       '/profile': 'Your Profile | TickFlow Intelligence',
       '/settings': 'Settings | TickFlow Intelligence',
     };
-    const isIndexable = ['/', '/privacy', '/terms'].includes(location.pathname);
+    const isIndexable = location.pathname === '/';
 
     document.title = location.pathname.startsWith('/dashboard/')
       ? `Dashboard | TickFlow Intelligence`
@@ -227,9 +227,8 @@ const AppContent = () => {
     return (
       <div className="min-h-screen flex flex-col bg-black">
         <Suspense fallback={<PageLoader />}>
-          <main className="flex-grow flex items-center justify-center px-4">
+          <main className={location.pathname.startsWith('/legal') ? "flex-grow px-4 py-8" : "flex-grow flex items-center justify-center px-4"}>
             <ErrorBoundary resetKeys={[location.pathname]}>
-              <AnalyticsTracker />
               <Routes>
                 <Route path="/signup" element={<Signup />} />
                 <Route path="/login" element={<Login />} />
@@ -240,8 +239,10 @@ const AppContent = () => {
                 <Route path="/resend-verification" element={<ResendVerification />} />
                 <Route path="/unsubscribe-weekly-digest" element={<WeeklyDigestUnsubscribe />} />
                 <Route path="/cancel-deletion" element={<CancelDeletion />} />
-                <Route path="/privacy" element={<Privacy />} />
-                <Route path="/terms" element={<Terms />} />
+                <Route path="/legal" element={<LegalCenter />} />
+                <Route path="/legal/:slug" element={<LegalCenter />} />
+                <Route path="/privacy" element={<Navigate to="/legal/privacy" replace />} />
+                <Route path="/terms" element={<Navigate to="/legal/terms" replace />} />
                 <Route path="/unauthorized" element={<Unauthorized />} />
                 <Route
                   path="/onboarding"
@@ -256,6 +257,7 @@ const AppContent = () => {
             </ErrorBoundary>
           </main>
         </Suspense>
+        {location.pathname.startsWith('/legal') && <Footer />}
       </div>
     );
   }
@@ -266,7 +268,6 @@ const AppContent = () => {
       <div className="min-h-screen flex flex-col bg-black">
         <ErrorBoundary resetKeys={[location.pathname]}>
           <Suspense fallback={<PageLoader />}>
-            <AnalyticsTracker />
             <Routes>
               <Route path="/" element={<HomeRoute><LandingPage /></HomeRoute>} />
             </Routes>
@@ -290,7 +291,6 @@ const AppContent = () => {
         <Breadcrumbs />
         <ErrorBoundary resetKeys={[location.pathname]}>
           <Suspense fallback={<PageLoader />}>
-            <AnalyticsTracker />
             <Routes>
               {/* Free tier routes */}
               <Route
@@ -392,7 +392,6 @@ const App = () => {
                 {/* Mounted for every route: the gate must appear on the main app layout too. */}
                 <LegalAcceptanceGate />
                 <ConsentManager />
-                <Analytics />
               </DashboardProvider>
             </OnboardingProvider>
           </AuthSessionProvider>

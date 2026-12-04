@@ -1,4 +1,5 @@
 import PropTypes from 'prop-types';
+import { Link } from 'react-router-dom';
 import TfcLogo from '@/assets/Primary Icon White.svg';
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -51,7 +52,7 @@ LinkList.propTypes = {
 const Footer = () => (
   <footer className="border-t border-gray-800 bg-black" role="contentinfo" aria-label="Site footer">
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-4">
           <div className="flex items-center gap-3">
             <img src={TfcLogo} alt="" className="h-8 w-8 flex-shrink-0 opacity-80" />
@@ -95,6 +96,29 @@ const Footer = () => (
             Read the license
           </a>
         </div>
+
+        <nav aria-label="Legal links" className="space-y-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500">Legal</h3>
+          <ul className="space-y-2">
+            {[
+              ['Legal Centre', '/legal'],
+              ['Terms of Service', '/legal/terms'],
+              ['Privacy Policy', '/legal/privacy'],
+              ['Risk Disclosure', '/legal/risk-disclosure'],
+              ['Financial Disclaimer', '/legal/financial-disclaimer'],
+              ['Cookie Policy', '/legal/cookies'],
+            ].map(([label, to]) => (
+              <li key={to}>
+                <Link
+                  to={to}
+                  className="inline-flex min-h-[36px] items-center rounded text-sm text-gray-400 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-500"
+                >
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </div>
 
       <div className="mt-8 border-t border-gray-800 pt-5 text-xs text-gray-500">
